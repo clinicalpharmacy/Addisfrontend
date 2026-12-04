@@ -685,9 +685,9 @@ const CDSSDisplay = ({ patientData, onBack, onDataChange }) => {
                             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                                 <FaCheckCircle className="text-green-500 text-2xl" />
                             </div>
-                            <p className="text-gray-700 text-lg font-bold mb-1">No drug-related problems detected</p>
+                            <p className="text-gray-700 text-lg font-bold mb-1">No drug-related problems detected by Addis Med</p>
                             <p className="text-gray-400 text-sm max-w-xs mx-auto">
-                                The patient's current medication profile appears safe based on {clinicalRules.length} active clinical rules.
+                                Addis Med recommends health professionals to review medications as this finding is based on {clinicalRules.length} clinical rules.
                             </p>
                         </div>
                     ) : !hasFilteredResults ? (
@@ -728,6 +728,9 @@ const CDSSDisplay = ({ patientData, onBack, onDataChange }) => {
                                                     <span className="font-black text-blue-700 uppercase text-xs md:text-sm shrink-0 bg-blue-100/80 px-2.5 py-1 rounded-md border border-blue-200">Finding:</span>
                                                     <p className="font-semibold text-base md:text-lg text-slate-900 leading-relaxed">
                                                         {isHealthcareClient ? (alert.client_message || alert.message) : (alert.professional_message || alert.message)}
+                                                    </p>
+                                                    <p className="text-gray-400 text-sm max-w-xs mx-auto">
+                                                        Addis Med recommends health professionals to review medications as this finding is based on {clinicalRules.length} clinical rules.
                                                     </p>
                                                 </div>
                                             
