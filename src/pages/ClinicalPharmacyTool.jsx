@@ -1605,6 +1605,7 @@ const ClinicalPharmacyTool = () => {
                                                                         <option value="Capsule">Capsule</option>
                                                                         <option value="Injection">Injection</option>
                                                                         <option value="Syrup">Syrup</option>
+                                                                        <option value="Suspension">Suspension</option>
                                                                         <option value="Inhaler">Inhaler</option>
                                                                         <option value="Cream/Ointment">
                                                                             Cream/Ointment
