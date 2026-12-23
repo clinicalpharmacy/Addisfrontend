@@ -125,6 +125,20 @@ const MedicationInfo = () => {
         setFilteredMedications(filteredMeds);
     }, [filteredMeds]);
 
+    // Cleanup voice recognition when leaving the page
+    useEffect(() => {
+        return () => {
+            if (recognitionRef.current) {
+                try {
+                    recognitionRef.current.abort();
+                } catch (error) {
+                    console.log('Voice recognition already stopped.');
+                }
+                recognitionRef.current = null;
+            }
+        };
+    }, []);
+    
     const handleSearchChange = (e) => {
         setSearchTerm(e.target.value);
     };
@@ -666,15 +680,6 @@ const MedicationInfo = () => {
             return null;
         });
     };
-
-    useEffect(() => {
-        return () => {
-            if (recognitionRef.current) {
-                recognitionRef.current.abort();
-                recognitionRef.current = null;
-            }
-        };
-    }, []);
     
     return (
          <div className="bg-gray-50 min-h-full pb-8">
