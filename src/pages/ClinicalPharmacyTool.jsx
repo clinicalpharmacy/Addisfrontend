@@ -4,7 +4,8 @@ import {
     FaUser, FaWeight, FaHeartbeat, FaVial, FaNotesMedical,
     FaExclamationCircle, FaPills, FaArrowLeft, FaPlay, FaPlus, FaTrash,
     FaUserShield, FaRobot, FaMoneyBillWave, FaFileMedical, FaChartLine,
-    FaCopy, FaTimes, FaChevronDown, FaChevronRight, FaSpinner, FaExclamationTriangle, FaMicrophone, FaMicrophoneSlash
+    FaCopy, FaTimes, FaChevronDown, FaChevronRight, FaSpinner, 
+    FaExclamationTriangle, FaMicrophone, FaMicrophoneSlash
 } from 'react-icons/fa';
 import supabase from '../utils/supabase';
 import CDSSDisplay from '../components/CDSS/CDSSDisplay';
@@ -568,6 +569,79 @@ const extractVoiceData = (section, transcript, labTests = []) => {
     return extracted;
 };
 
+const extractMedicationVoiceData = (transcript) => {
+    const text = transcript.trim();
+    const extracted = {};
+
+    const patterns = {
+        drug_name: /(?:drug name|medication name|medicine name)\s*(?:is|:)?\s*([^,.;]+)/i,
+        brand_name: /brand name\s*(?:is|:)?\s*([^,.;]+)/i,
+        indication: /indication\s*(?:is|:)?\s*([^,.;]+)/i,
+        dose: /dose\s*(?:is|:)?\s*(\d+(?:\.\d+)?)/i,
+        unit: /unit\s*(?:is|:)?\s*(mcg|micrograms?|mg|grams?|g|ml|millilitres?|milliliters?|units?)\b/i,
+        dosage_form: /(?:dosage form|form)\s*(?:is|:)?\s*(tablet|capsule|injection|solution|suspension|cream|ointment|drops|inhaler|patch|suppository)\b/i,
+        route: /route\s*(?:is|:)?\s*(oral|iv|intravenous|im|intramuscular|sc|subcutaneous|topical|inhaled|rectal|sublingual)\b/i,
+        frequency: /frequency\s*(?:is|:)?\s*([^,.;]+)/i,
+        duration: /duration\s*(?:is|:)?\s*([^,.;]+)/i,
+        status: /status\s*(?:is|:)?\s*(active|discontinued|on hold|completed)/i
+    };
+
+    Object.entries(patterns).forEach(([field, pattern]) => {
+        const match = text.match(pattern);
+
+        if (match?.[1]) {
+            extracted[field] = match[1].trim();
+        }
+    });
+
+    // Normalize selected values
+    if (extracted.route) {
+        const routes = {
+            iv: 'Intravenous',
+            intravenous: 'Intravenous',
+            im: 'Intramuscular',
+            intramuscular: 'Intramuscular',
+            sc: 'Subcutaneous',
+            subcutaneous: 'Subcutaneous',
+            oral: 'Oral',
+            topical: 'Topical',
+            inhaled: 'Inhaled',
+            rectal: 'Rectal',
+            sublingual: 'Sublingual'
+        };
+
+        extracted.route =
+            routes[extracted.route.toLowerCase()] || extracted.route;
+    }
+
+    if (extracted.unit) {
+        const units = {
+            microgram: 'mcg',
+            micrograms: 'mcg',
+            milligram: 'mg',
+            milligrams: 'mg',
+            gram: 'g',
+            grams: 'g',
+            milliliter: 'mL',
+            milliliters: 'mL',
+            millilitre: 'mL',
+            millilitres: 'mL'
+        };
+
+        extracted.unit =
+            units[extracted.unit.toLowerCase()] || extracted.unit;
+    }
+
+    if (extracted.status) {
+        const status = extracted.status.toLowerCase();
+        extracted.status =
+            status === 'on hold' ? 'On Hold' :
+            status.charAt(0).toUpperCase() + status.slice(1);
+    }
+
+    return extracted;
+};
+
 const ClinicalPharmacyTool = () => {
     const navigate = useNavigate();
     const [selectedCategories, setSelectedCategories] = useState([]);
@@ -634,6 +708,25 @@ const ClinicalPharmacyTool = () => {
         medications: [],
         labs: {}
     });
+
+    const [medicationVoiceData, setMedicationVoiceData] = useState({
+    drug_name: '',
+    brand_name: '',
+    indication: '',
+    dose: '',
+    strength: '',
+    unit: 'mg',
+    dosage_form: 'Tablet',
+    route: '',
+    frequency: '',
+    duration: '',
+    start_date: '',
+    stop_date: '',
+    status: 'Active'
+});
+
+const [showMedicationVoicePreview, setShowMedicationVoicePreview] =
+    useState(false);
 
     // ─────────────────────────────────────────────────────────────────────
     // Fetch lab tests from Supabase and group them by category
@@ -964,6 +1057,69 @@ const ClinicalPharmacyTool = () => {
         setFormData({ ...formData, medications: newMeds });
     };
 
+    const applyMedicationVoiceEntry = (transcript) => {
+    const extracted = extractMedicationVoiceData(transcript);
+
+    if (!extracted.drug_name) {
+        alert(
+            'Medication name was not recognized. Please use the label "Drug name" and try again.'
+        );
+        return;
+    }
+
+    setMedicationVoiceData((previous) => ({
+        ...previous,
+        ...extracted
+    }));
+
+    setShowMedicationVoicePreview(true);
+};
+
+    const confirmMedicationVoiceEntry = () => {
+    if (!medicationVoiceData.drug_name.trim()) {
+        alert('Please enter the medication name.');
+        return;
+    }
+
+    // Use your existing medication addition function
+    addMedication();
+
+    // Populate the newly created medication with reviewed values
+    setFormData((previous) => {
+        const medications = [...previous.medications];
+
+        if (medications.length === 0) return previous;
+
+        medications[medications.length - 1] = {
+            ...medications[medications.length - 1],
+            ...medicationVoiceData
+        };
+
+        return {
+            ...previous,
+            medications
+        };
+    });
+
+    setMedicationVoiceData({
+        drug_name: '',
+        brand_name: '',
+        indication: '',
+        dose: '',
+        strength: '',
+        unit: 'mg',
+        dosage_form: 'Tablet',
+        route: '',
+        frequency: '',
+        duration: '',
+        start_date: '',
+        stop_date: '',
+        status: 'Active'
+    });
+
+    setShowMedicationVoicePreview(false);
+};
+    
     const removeMedication = (index) => {
         const newMeds = formData.medications.filter((_, i) => i !== index);
         setFormData({ ...formData, medications: newMeds });
@@ -2085,6 +2241,53 @@ const ClinicalPharmacyTool = () => {
                                     </button>
                                     {expandedSections.medications && (
                                         <div className="p-4 pt-0">
+                                            <VoiceEntry
+                                                onApply={applyMedicationVoiceEntry}
+                                                placeholder="Drug name Amlodipine, brand name Norvasc, indication Hypertension, dose 5, unit mg, dosage form Tablet, route Oral, frequency Once daily, duration 30 days, status Active."
+                                            />
+                                            
+                                            {showMedicationVoicePreview && (
+                                                <div className="mb-4 p-4 border border-blue-200 rounded-lg bg-blue-50">
+                                                    <h4 className="font-semibold mb-3">
+                                                        Review Dictated Medication
+                                                    </h4>
+                                            
+                                                    {Object.entries(medicationVoiceData).map(([field, value]) => (
+                                                        <div key={field} className="mb-2">
+                                                            <label className="block text-xs font-medium mb-1">
+                                                                {field.replace(/_/g, ' ')}
+                                                            </label>
+                                                            <input
+                                                                type="text"
+                                                                value={value}
+                                                                onChange={(e) =>
+                                                                    setMedicationVoiceData(previous => ({
+                                                                        ...previous,
+                                                                        [field]: e.target.value
+                                                                    }))
+                                                                }
+                                                                className="w-full border rounded-lg p-2 text-sm"
+                                                            />
+                                                        </div>
+                                                    ))}
+                                            
+                                                    <button
+                                                        type="button"
+                                                        onClick={confirmMedicationVoiceEntry}
+                                                        className="px-4 py-2 bg-green-600 text-white rounded-lg"
+                                                    >
+                                                        Confirm and Add Medication
+                                                    </button>
+                                            
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setShowMedicationVoicePreview(false)}
+                                                        className="ml-2 px-4 py-2 border rounded-lg"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </div>
+                                            )}
                                             <div className="flex items-center justify-between mb-4">
                                                 <button
                                                     onClick={addMedication}
