@@ -1552,11 +1552,11 @@ const ClinicalPharmacyTool = () => {
                                                                     />
                                                                 </div>
 
-                                                                <div style={{ width: '50%' }}>
+                                                                <div className="w-1/2 min-w-0 justify-self-start">
                                                                     <label className="block text-xs font-medium text-gray-700 mb-1">
                                                                         Dose / Unit
                                                                     </label>
-                                                                    <div className="flex gap-1">
+                                                                    <div className="flex w-full min-w-0 gap-1">
                                                                         <input
                                                                             type="text"
                                                                             value={med.dose}
@@ -1567,7 +1567,7 @@ const ClinicalPharmacyTool = () => {
                                                                                     e.target.value
                                                                                 )
                                                                             }
-                                                                            className="flex-1 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
+                                                                            className="w-0 flex-1 min-w-0 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
                                                                             placeholder="Dose"
                                                                         />
                                                                         <input
