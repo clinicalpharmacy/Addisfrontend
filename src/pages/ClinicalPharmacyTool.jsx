@@ -1552,7 +1552,7 @@ const ClinicalPharmacyTool = () => {
                                                                     />
                                                                 </div>
 
-                                                                <div>
+                                                                <div className="w-1/2">
                                                                     <label className="block text-xs font-medium text-gray-700 mb-1">
                                                                         Dose / Unit
                                                                     </label>
