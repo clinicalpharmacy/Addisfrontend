@@ -180,10 +180,17 @@ const MedicationInfo = () => {
         };
     
         recognition.onresult = (event) => {
-            const spokenMedication =
+            let spokenMedication =
                 event.results[0][0].transcript
                     .trim()
                     .replace(/[.,!?;:]+$/, '');
+            
+            // Join individually spoken letters into one word
+            if (/^(?:[A-Za-z]\s+){1,}[A-Za-z]$/.test(spokenMedication)) {
+                spokenMedication = spokenMedication.replace(/\s+/g, '');
+            }
+            
+            setSearchTerm(spokenMedication);
     
             if (spokenMedication) {
                 setSearchTerm(spokenMedication);
