@@ -181,7 +181,9 @@ const MedicationInfo = () => {
     
         recognition.onresult = (event) => {
             const spokenMedication =
-                event.results[0][0].transcript.trim();
+                event.results[0][0].transcript
+                    .trim()
+                    .replace(/[.,!?;:]+$/, '');
     
             if (spokenMedication) {
                 setSearchTerm(spokenMedication);
