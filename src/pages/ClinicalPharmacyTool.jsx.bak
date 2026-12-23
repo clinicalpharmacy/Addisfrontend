@@ -1511,40 +1511,34 @@ const ClinicalPharmacyTool = () => {
                                                                     />
                                                                 </div>
 
-                                                                <div>
+                                                                <div className="w-full min-w-0">
                                                                     <label className="block text-xs font-medium text-gray-700 mb-1">
                                                                         Dose / Unit
                                                                     </label>
-                                                                    <div className="flex gap-1">
+                                                                
+                                                                    <div className="flex w-full gap-2">
                                                                         <input
                                                                             type="text"
-                                                                            value={med.dose}
+                                                                            value={med.dose || ''}
                                                                             onChange={(e) =>
-                                                                                updateMedication(
-                                                                                    index,
-                                                                                    'dose',
-                                                                                    e.target.value
-                                                                                )
+                                                                                updateMedication(index, 'dose', e.target.value)
                                                                             }
-                                                                            className="flex-1 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
+                                                                            className="w-1/2 min-w-0 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
                                                                             placeholder="Dose"
                                                                         />
+                                                                
                                                                         <input
                                                                             type="text"
-                                                                            value={med.unit}
+                                                                            value={med.unit || ''}
                                                                             onChange={(e) =>
-                                                                                updateMedication(
-                                                                                    index,
-                                                                                    'unit',
-                                                                                    e.target.value
-                                                                                )
+                                                                                updateMedication(index, 'unit', e.target.value)
                                                                             }
-                                                                            className="w-16 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
-                                                                            placeholder="e.g. mg"
+                                                                            className="w-1/2 min-w-0 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
+                                                                            placeholder="Unit"
                                                                         />
                                                                     </div>
                                                                 </div>
-
+                                                                
                                                                 <div>
                                                                     <label className="block text-xs font-medium text-gray-700 mb-1">
                                                                         Dosage Form
