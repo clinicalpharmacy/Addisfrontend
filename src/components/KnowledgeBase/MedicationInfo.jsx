@@ -840,24 +840,6 @@ const MedicationInfo = () => {
                             )}
                         
                         </div>
-
-                        
-                            {/* Recording Status */}
-                            {isListening && (
-                                <p className="text-xs text-red-600 mt-2 flex items-center gap-2">
-                                    <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
-                                    Listening... Speak the medication name.
-                                </p>
-                            )}
-                        
-                            {/* Voice Search Error */}
-                            {voiceError && (
-                                <p className="text-xs text-red-600 mt-2">
-                                    {voiceError}
-                                </p>
-                            )}
-                        
-                        </div>
                 
                         {/* Admin-only add button */}
                         {isAdmin && (
