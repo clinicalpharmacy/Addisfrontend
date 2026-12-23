@@ -169,10 +169,10 @@ const MedicationInfo = () => {
     
         const recognition = new SpeechRecognition();
     
-        recognition.lang = 'en-AU';
+        recognition.lang = 'en-US';
         recognition.continuous = false;
         recognition.interimResults = false;
-        recognition.maxAlternatives = 1;
+        recognition.maxAlternatives = 5;
     
         recognition.onstart = () => {
             setIsListening(true);
