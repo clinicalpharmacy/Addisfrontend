@@ -1552,38 +1552,28 @@ const ClinicalPharmacyTool = () => {
                                                                     />
                                                                 </div>
 
-                                                                <div className="w-1/2 min-w-0 justify-self-start">
-                                                                    <label className="block text-xs font-medium text-gray-700 mb-1">
-                                                                        Dose / Unit
-                                                                    </label>
-                                                                    <div className="flex w-full min-w-0 gap-1">
-                                                                        <input
-                                                                            type="text"
-                                                                            value={med.dose}
-                                                                            onChange={(e) =>
-                                                                                updateMedication(
-                                                                                    index,
-                                                                                    'dose',
-                                                                                    e.target.value
-                                                                                )
-                                                                            }
-                                                                            className="w-0 flex-1 min-w-0 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
-                                                                            placeholder="Dose"
-                                                                        />
-                                                                        <input
-                                                                            type="text"
-                                                                            value={med.unit}
-                                                                            onChange={(e) =>
-                                                                                updateMedication(
-                                                                                    index,
-                                                                                    'unit',
-                                                                                    e.target.value
-                                                                                )
-                                                                            }
-                                                                            className="w-16 p-1.5 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-purple-500"
-                                                                            placeholder="e.g. mg"
-                                                                        />
-                                                                    </div>
+                                                                <div className="w-full min-w-0">
+                                                                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                                                                    Dose / Unit
+                                                                  </label>
+                                                                
+                                                                  <div className="flex w-full gap-2">
+                                                                    <input
+                                                                      type="text"
+                                                                      value={med.dose || ''}
+                                                                      onChange={...}
+                                                                      className="w-1/2 min-w-0 p-1.5 border rounded-md"
+                                                                      placeholder="Dose"
+                                                                    />
+                                                                
+                                                                    <input
+                                                                      type="text"
+                                                                      value={med.unit || ''}
+                                                                      onChange={...}
+                                                                      className="w-1/2 min-w-0 p-1.5 border rounded-md"
+                                                                      placeholder="Unit"
+                                                                    />
+                                                                  </div>
                                                                 </div>
 
                                                                 <div>
