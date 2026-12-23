@@ -1655,6 +1655,24 @@ const MedicationInfo = () => {
                         </div>
                     </div>
                 )}
+                {/* Healthcare Client Instructions */}
+                {(user?.role === 'healthcare_client' ||
+                  user?.role === 'health_care_client') && (
+                    <div className="mt-8 mb-4 p-4 bg-indigo-50 border border-indigo-200 rounded-xl">
+                        <div className="flex items-start gap-3">
+                            <FaInfoCircle className="text-indigo-600 text-xl mt-1 flex-shrink-0" />
+                            <div>
+                                <h3 className="font-semibold text-indigo-800 mb-1">
+                                    How to Access Drug Information
+                                </h3>
+                                <p className="text-sm text-indigo-700 leading-relaxed">
+                                    የመድኃኒቱን መረጃ ለማግኘት የመድኃኒቱን ፊደላት ይፃፉ ወይም ይናገሩ። 
+                                    መድሃኒቱን ካላገኙ ጄነሪክ ስሙን ለማግኘት ጎግልን ይጠቀሙ እና ያንን ጄነሪክ ስም እንደገና ይፃፉ ወይም ይናገሩ።
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
     );
