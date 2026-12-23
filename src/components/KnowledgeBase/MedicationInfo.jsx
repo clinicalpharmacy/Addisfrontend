@@ -1,38 +1,13 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import supabase from '../../utils/supabase';
 import {
-    FaPills,
-    FaSearch,
-    FaPlus,
-    FaExclamationTriangle,
-    FaEdit,
-    FaTrash,
-    FaFileExport,
-    FaSortAlphaDown,
-    FaFilter,
-    FaSpinner,
-    FaTimes,
-    FaCheckCircle,
-    FaExclamationCircle,
-    FaNotesMedical,
-    FaInfoCircle,
-    FaBookMedical,
-    FaSync,
-    FaDatabase,
-    FaEye,
-    FaEyeSlash,
-    FaLock,
-    FaBan,
-    FaUserShield,
-    FaArrowLeft,
-    FaListUl,
-    FaIndent,
-    FaOutdent,
-    FaBold,
-    FaItalic,
-    FaHashtag,
-    FaBook,
-    FaGoogle
+    FaPills, FaSearch, FaPlus, FaExclamationTriangle, FaEdit,
+    FaTrash, FaFileExport, FaSortAlphaDown, FaFilter, FaSpinner,
+    FaTimes, FaCheckCircle, FaExclamationCircle, FaNotesMedical,
+    FaInfoCircle, FaBookMedical, FaSync, FaDatabase, FaEye,
+    FaEyeSlash, FaLock, FaBan, FaUserShield, FaArrowLeft, FaListUl,
+    FaIndent, FaOutdent, FaBold, FaItalic, FaHashtag, FaBook,
+    FaGoogle, FaMicrophone, FaMicrophoneSlash
 } from 'react-icons/fa';
 import { useOutletContext } from 'react-router-dom';
 import useScreenshotProtection from '../../hooks/useScreenshotProtection';
@@ -48,6 +23,9 @@ const MedicationInfo = () => {
     const [medications, setMedications] = useState([]);
     const [filteredMedications, setFilteredMedications] = useState([]);
     const [searchTerm, setSearchTerm] = useState('');
+    const [isListening, setIsListening] = useState(false);
+    const [voiceError, setVoiceError] = useState('');
+    const recognitionRef = useRef(null);
     const [filterType, setFilterType] = useState('all');
     const [showForm, setShowForm] = useState(false);
     const [editMedication, setEditMedication] = useState(null);
@@ -149,6 +127,93 @@ const MedicationInfo = () => {
 
     const handleSearchChange = (e) => {
         setSearchTerm(e.target.value);
+    };
+
+    // VOICE SEARCH FOR MEDICATIONS
+    const startVoiceSearch = () => {
+        const SpeechRecognition =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+    
+        if (!SpeechRecognition) {
+            setVoiceError(
+                'Voice recognition is not supported by this browser.'
+            );
+            return;
+        }
+    
+        // Stop any previous recognition session
+        if (recognitionRef.current) {
+            try {
+                recognitionRef.current.abort();
+            } catch (error) {
+                console.log('Previous recognition already stopped.');
+            }
+        }
+    
+        setVoiceError('');
+    
+        const recognition = new SpeechRecognition();
+    
+        recognition.lang = 'en-AU';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 1;
+    
+        recognition.onstart = () => {
+            setIsListening(true);
+            setVoiceError('');
+        };
+    
+        recognition.onresult = (event) => {
+            const spokenMedication =
+                event.results[0][0].transcript.trim();
+    
+            if (spokenMedication) {
+                setSearchTerm(spokenMedication);
+            }
+        };
+    
+        recognition.onerror = (event) => {
+            console.error('Voice search error:', event.error);
+    
+            if (event.error === 'not-allowed') {
+                setVoiceError('Please allow microphone access.');
+            } else if (event.error === 'no-speech') {
+                setVoiceError('No speech detected. Please try again.');
+            } else if (event.error === 'aborted') {
+                setVoiceError('Recording was interrupted. Please try again.');
+            } else {
+                setVoiceError(`Voice search error: ${event.error}`);
+            }
+    
+            setIsListening(false);
+        };
+    
+        recognition.onend = () => {
+            setIsListening(false);
+            recognitionRef.current = null;
+        };
+    
+        recognitionRef.current = recognition;
+    
+        try {
+            recognition.start();
+        } catch (error) {
+            console.error('Unable to start voice search:', error);
+            setVoiceError('Unable to start recording. Please try again.');
+            setIsListening(false);
+            recognitionRef.current = null;
+        }
+    };
+    
+    // STOP VOICE SEARCH
+    const stopVoiceSearch = () => {
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+        }
+    
+        setIsListening(false);
     };
 
     // Opens Google in a new tab: "what is the generic name of <searchTerm>"
@@ -602,6 +667,15 @@ const MedicationInfo = () => {
         });
     };
 
+    useEffect(() => {
+        return () => {
+            if (recognitionRef.current) {
+                recognitionRef.current.abort();
+                recognitionRef.current = null;
+            }
+        };
+    }, []);
+    
     return (
          <div className="bg-gray-50 min-h-full pb-8">
             <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 md:py-8">
@@ -693,15 +767,57 @@ const MedicationInfo = () => {
                 {/* Search and Filter Bar */}
                 <div className="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-6 md:mb-8">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="relative md:col-span-2">
-                            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                            <input
-                                type="text"
-                                value={searchTerm}
-                                onChange={handleSearchChange}
-                                placeholder="የሚፈልጉትን መድሃኒት ስም ይጻፉ (ጄነሪክ ስም ይጻፉ)"
-                                className="w-full pl-10 pr-4 py-2 md:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base"
-                            />
+                        <div className="md:col-span-2">
+                            <div className="relative">
+                        
+                                {/* Search Icon */}
+                                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                        
+                                {/* Medication Search Input */}
+                                <input
+                                    type="text"
+                                    value={searchTerm}
+                                    onChange={handleSearchChange}
+                                    placeholder="የሚፈልጉትን መድሃኒት ስም ይጻፉ (ጄነሪክ ስም ይጻፉ)"
+                                    className="w-full pl-10 pr-14 py-2 md:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base"
+                                />
+                        
+                                {/* Voice Search Button */}
+                                <button
+                                    type="button"
+                                    onClick={isListening ? stopVoiceSearch : startVoiceSearch}
+                                    className={`absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg transition-colors ${
+                                        isListening
+                                            ? 'bg-red-100 text-red-600'
+                                            : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
+                                    }`}
+                                    title={isListening ? 'Stop recording' : 'Search by voice'}
+                                    aria-label={isListening ? 'Stop voice search' : 'Start voice search'}
+                                >
+                                    {isListening ? (
+                                        <FaMicrophoneSlash className="text-lg" />
+                                    ) : (
+                                        <FaMicrophone className="text-lg" />
+                                    )}
+                                </button>
+                        
+                            </div>
+                        
+                            {/* Recording Status */}
+                            {isListening && (
+                                <p className="text-xs text-red-600 mt-2 flex items-center gap-2">
+                                    <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                                    Listening... Speak the medication name.
+                                </p>
+                            )}
+                        
+                            {/* Voice Search Error */}
+                            {voiceError && (
+                                <p className="text-xs text-red-600 mt-2">
+                                    {voiceError}
+                                </p>
+                            )}
+                        
                         </div>
                 
                         {/* Admin-only add button */}
