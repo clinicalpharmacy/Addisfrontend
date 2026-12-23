@@ -781,26 +781,33 @@ const MedicationInfo = () => {
                 {/* Search and Filter Bar */}
                 <div className="bg-white rounded-xl shadow-lg p-4 md:p-6 mb-6 md:mb-8">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+
                         <div className="md:col-span-2">
-                            <div className="relative">
                         
-                                {/* Search Icon */}
-                                <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                            {/* Search Input and Microphone Button */}
+                            <div className="flex items-center gap-2">
                         
                                 {/* Medication Search Input */}
-                                <input
-                                    type="text"
-                                    value={searchTerm}
-                                    onChange={handleSearchChange}
-                                    placeholder="የሚፈልጉትን መድሃኒት ስም ይጻፉ (ጄነሪክ ስም ይጻፉ)"
-                                    className="w-full pl-10 pr-14 py-2 md:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base"
-                                />
+                                <div className="relative w-1/2 flex-none">
                         
-                                {/* Voice Search Button */}
+                                    {/* Search Icon */}
+                                    <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
+                        
+                                    <input
+                                        type="text"
+                                        value={searchTerm}
+                                        onChange={handleSearchChange}
+                                        placeholder=" መድሃኒቱን ይጻፉ/ይናገሩ (ጄነሪክ ስም)"
+                                        className="w-full pl-10 pr-3 py-2 md:py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-sm md:text-base"
+                                    />
+                        
+                                </div>
+                        
+                                {/* Voice Search Button - Outside Search Box */}
                                 <button
                                     type="button"
                                     onClick={isListening ? stopVoiceSearch : startVoiceSearch}
-                                    className={`absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg transition-colors ${
+                                    className={`shrink-0 p-3 rounded-lg transition-colors ${
                                         isListening
                                             ? 'bg-red-100 text-red-600'
                                             : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'
@@ -816,6 +823,24 @@ const MedicationInfo = () => {
                                 </button>
                         
                             </div>
+                        
+                            {/* Recording Status */}
+                            {isListening && (
+                                <p className="text-xs text-red-600 mt-2 flex items-center gap-2">
+                                    <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                                    Listening... Speak the medication name.
+                                </p>
+                            )}
+                        
+                            {/* Voice Search Error */}
+                            {voiceError && (
+                                <p className="text-xs text-red-600 mt-2">
+                                    {voiceError}
+                                </p>
+                            )}
+                        
+                        </div>
+
                         
                             {/* Recording Status */}
                             {isListening && (
