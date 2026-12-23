@@ -11,8 +11,22 @@ import {
     FaPlus
 } from 'react-icons/fa';
 
+// Store the classification and assessment together in the existing `goals` field.
+const formatAssessment = (text, types = []) => {
+    const selected = ['Potential', 'Actual'].filter(type => types.includes(type));
+    return `${selected.map(type => `[${type}]`).join(' ')}\n\n${text.trim()}`;
+};
+
+const parseAssessment = (value = '') => {
+    const match = value.match(/^(\[(?:Potential|Actual)\](?:\s+\[(?:Potential|Actual)\])*)\s*\n\s*\n([\s\S]*)$/);
+    if (!match) return { text: value, types: [] }; // Supports older saved assessments.
+    const types = ['Potential', 'Actual'].filter(type => match[1].includes(`[${type}]`));
+    return { text: match[2], types };
+};
+
 const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
     const [pharmacyAssessment, setPharmacyAssessment] = useState('');
+    const [assessmentTypes, setAssessmentTypes] = useState([]);
     const [plan, setPlan] = useState('');
     const [savedPlans, setSavedPlans] = useState([]);
     const [editIndex, setEditIndex] = useState(null);
@@ -53,8 +67,8 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
         try {
             setLoading(true);
 
-            if (!pharmacyAssessment.trim() || !plan.trim()) {
-                alert('Please fill in both Pharmacy Assessment and Pharmacist Plan');
+            if (!pharmacyAssessment.trim() || !plan.trim() || assessmentTypes.length === 0) {
+                alert('Please complete the Pharmacy Assessment, select Potential and/or Actual, and fill in the Pharmacist Plan.');
                 setLoading(false);
                 return;
             }
@@ -62,7 +76,7 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
             const planData = {
                 patient_code: patientCode,
                 plan_type: planType || null,
-                goals: pharmacyAssessment,
+                goals: formatAssessment(pharmacyAssessment, assessmentTypes),
                 medications: '',
                 monitoring: '',
                 follow_up: followUpDate || null,
@@ -79,6 +93,7 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
                 }
                 alert(`Plan ${editIndex !== null ? 'updated' : 'saved'} locally!`);
                 setPharmacyAssessment('');
+                setAssessmentTypes([]);
                 setPlan('');
                 setFollowUpDate('');
                 setPlanType('');
@@ -95,6 +110,7 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
                 if (result.success) {
                     alert(`Plan ${editIndex !== null ? 'updated' : 'saved'} successfully!`);
                     setPharmacyAssessment('');
+                    setAssessmentTypes([]);
                     setPlan('');
                     setFollowUpDate('');
                     setPlanType('');
@@ -114,7 +130,9 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
     };
 
     const handleEdit = (planItem) => {
-        setPharmacyAssessment(planItem.goals || '');
+        const parsedAssessment = parseAssessment(planItem.goals || '');
+        setPharmacyAssessment(parsedAssessment.text);
+        setAssessmentTypes(parsedAssessment.types);
         setPlan(planItem.notes || '');
         setPlanType(planItem.plan_type || '');
         setFollowUpDate(planItem.follow_up || '');
@@ -146,6 +164,7 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
 
     const resetForm = () => {
         setPharmacyAssessment('');
+        setAssessmentTypes([]);
         setPlan('');
         setFollowUpDate('');
         setPlanType('');
@@ -256,19 +275,41 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
                             </div>
                         </div>
 
-                        {/* Pharmacy Assessment */}
+                        {/* Pharmacy Assessment and mandatory classification */}
                         <div>
                             <label className="block text-sm font-medium text-gray-700 mb-2">
                                 Pharmacy Assessment *
                             </label>
-                            <textarea
-                                value={pharmacyAssessment}
-                                onChange={(e) => setPharmacyAssessment(e.target.value)}
-                                rows="4"
-                                className="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-green-500"
-                                placeholder="Document your comprehensive pharmacy assessment..."
-                                required
-                            />
+                            <div className="border border-gray-300 rounded-lg p-3 bg-white">
+                                <p className="text-sm font-medium text-gray-700 mb-2">
+                                    Assessment classification * <span className="font-normal text-gray-500">(select at least one)</span>
+                                </p>
+                                <div className="flex flex-wrap gap-5 mb-3">
+                                    {['Potential', 'Actual'].map(type => (
+                                        <label key={type} className="inline-flex items-center gap-2 text-sm text-gray-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={assessmentTypes.includes(type)}
+                                                onChange={(e) => setAssessmentTypes(prev =>
+                                                    e.target.checked
+                                                        ? [...prev, type]
+                                                        : prev.filter(item => item !== type)
+                                                )}
+                                                className="h-4 w-4 rounded border-gray-300 text-green-600 focus:ring-green-500"
+                                            />
+                                            {type}
+                                        </label>
+                                    ))}
+                                </div>
+                                <textarea
+                                    value={pharmacyAssessment}
+                                    onChange={(e) => setPharmacyAssessment(e.target.value)}
+                                    rows="4"
+                                    className="w-full border border-gray-300 rounded-lg p-3 focus:ring-2 focus:ring-green-500"
+                                    placeholder="Document your comprehensive pharmacy assessment..."
+                                    required
+                                />
+                            </div>
                         </div>
 
                         {/* Pharmacy Plan */}
@@ -377,8 +418,24 @@ const PhAssistPlan = ({ patientCode, standalone = false, onDataChange }) => {
                                         <h5 className="font-medium text-gray-700 mb-2">
                                             Pharmacy Assessment
                                         </h5>
-                                        <div className="bg-white border rounded p-3 whitespace-pre-wrap">
-                                            {item.goals}
+                                        <div className="bg-white border rounded p-3">
+                                            {(() => {
+                                                const parsed = parseAssessment(item.goals || '');
+                                                return (
+                                                    <>
+                                                        {parsed.types.length > 0 && (
+                                                            <div className="flex flex-wrap gap-2 mb-2">
+                                                                {parsed.types.map(type => (
+                                                                    <span key={type} className="inline-flex items-center rounded-full bg-green-100 text-green-800 px-2.5 py-1 text-xs font-semibold">
+                                                                        {type}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        )}
+                                                        <p className="whitespace-pre-wrap">{parsed.text}</p>
+                                                    </>
+                                                );
+                                            })()}
                                         </div>
                                     </div>
                                     <div>
