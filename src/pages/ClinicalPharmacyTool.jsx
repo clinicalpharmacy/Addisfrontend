@@ -124,7 +124,7 @@ const VoiceEntry = ({
         const recognition = new SpeechRecognition();
 
         // Change to en-AU if you prefer Australian English.
-        recognition.lang = 'en-GB';
+        recognition.lang = 'en-US';
 
         recognition.continuous = true;
         recognition.interimResults = true;
