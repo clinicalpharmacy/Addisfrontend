@@ -4,7 +4,7 @@ import {
     FaUser, FaWeight, FaHeartbeat, FaVial, FaNotesMedical,
     FaExclamationCircle, FaPills, FaArrowLeft, FaPlay, FaPlus, FaTrash,
     FaUserShield, FaRobot, FaMoneyBillWave, FaFileMedical, FaChartLine,
-    FaCopy, FaTimes, FaChevronDown, FaChevronRight, FaSpinner, FaExclamationTriangle
+    FaCopy, FaTimes, FaChevronDown, FaChevronRight, FaSpinner, FaExclamationTriangle, FaMicrophone, FaMicrophoneSlash
 } from 'react-icons/fa';
 import supabase from '../utils/supabase';
 import CDSSDisplay from '../components/CDSS/CDSSDisplay';
@@ -88,6 +88,484 @@ const getLabKey = (test) => {
     if (test.cdss_key) return test.cdss_key;
     const slug = slugifyLabName(test.name);
     return LAB_KEY_ALIASES[slug] || slug;
+};
+
+// ============================================================
+// VOICE ENTRY COMPONENT
+// Uses browser Speech Recognition API. No AI API required.
+// ============================================================
+
+const VoiceEntry = ({
+    onApply,
+    placeholder = 'Speak the information for this section...'
+}) => {
+    const recognitionRef = useRef(null);
+
+    const [listening, setListening] = useState(false);
+    const [transcript, setTranscript] = useState('');
+    const [error, setError] = useState('');
+
+    const startListening = () => {
+        const SpeechRecognition =
+            window.SpeechRecognition ||
+            window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            setError(
+                'Speech recognition is not supported in this browser. Please use a supported version of Chrome or Edge.'
+            );
+            return;
+        }
+
+        setError('');
+        setTranscript('');
+
+        const recognition = new SpeechRecognition();
+
+        // Change to en-AU if you prefer Australian English.
+        recognition.lang = 'en-GB';
+
+        recognition.continuous = true;
+        recognition.interimResults = true;
+
+        recognition.onresult = (event) => {
+            let finalText = '';
+
+            for (
+                let i = event.resultIndex;
+                i < event.results.length;
+                i++
+            ) {
+                if (event.results[i].isFinal) {
+                    finalText +=
+                        event.results[i][0].transcript + ' ';
+                }
+            }
+
+            if (finalText.trim()) {
+                setTranscript((previous) =>
+                    `${previous} ${finalText}`.trim()
+                );
+            }
+        };
+
+        recognition.onerror = (event) => {
+            setError(
+                `Speech recognition error: ${event.error}`
+            );
+            setListening(false);
+        };
+
+        recognition.onend = () => {
+            setListening(false);
+        };
+
+        recognitionRef.current = recognition;
+
+        try {
+            recognition.start();
+            setListening(true);
+        } catch (err) {
+            console.error('Microphone error:', err);
+            setError(
+                'Unable to start microphone. Please try again.'
+            );
+            setListening(false);
+        }
+    };
+
+    const stopListening = () => {
+        if (recognitionRef.current) {
+            recognitionRef.current.stop();
+        }
+
+        setListening(false);
+    };
+
+    const clearTranscript = () => {
+        setTranscript('');
+        setError('');
+    };
+
+    const confirmEntry = () => {
+        if (!transcript.trim()) {
+            setError('Please record or enter some information first.');
+            return;
+        }
+
+        onApply(transcript.trim());
+        setTranscript('');
+        setError('');
+    };
+
+    useEffect(() => {
+        return () => {
+            if (recognitionRef.current) {
+                recognitionRef.current.stop();
+            }
+        };
+    }, []);
+
+    return (
+        <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+
+            <div className="flex items-center justify-between mb-2">
+                <div>
+                    <h4 className="text-sm font-semibold text-blue-800">
+                        Voice Data Entry
+                    </h4>
+
+                    <p className="text-xs text-gray-600">
+                        Speak the values for this section.
+                    </p>
+                </div>
+
+                <span className="text-xs text-blue-600 font-medium">
+                    No AI required
+                </span>
+            </div>
+
+            <div className="flex flex-wrap gap-2 mb-3">
+
+                {!listening ? (
+                    <button
+                        type="button"
+                        onClick={startListening}
+                        className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-lg text-sm hover:bg-blue-700"
+                    >
+                        <FaMicrophone />
+                        Start Recording
+                    </button>
+                ) : (
+                    <button
+                        type="button"
+                        onClick={stopListening}
+                        className="flex items-center gap-2 px-3 py-2 bg-red-600 text-white rounded-lg text-sm hover:bg-red-700"
+                    >
+                        <FaMicrophoneSlash />
+                        Stop Recording
+                    </button>
+                )}
+
+                {listening && (
+                    <span className="flex items-center gap-2 text-sm text-red-600">
+                        <span className="w-2 h-2 bg-red-500 rounded-full animate-pulse" />
+                        Listening...
+                    </span>
+                )}
+            </div>
+
+            <textarea
+                value={transcript}
+                onChange={(e) => setTranscript(e.target.value)}
+                rows={3}
+                placeholder={placeholder}
+                className="w-full p-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
+            />
+
+            {error && (
+                <p className="text-xs text-red-600 mt-2">
+                    {error}
+                </p>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 mt-3">
+
+                <button
+                    type="button"
+                    onClick={clearTranscript}
+                    className="px-3 py-2 border border-gray-300 text-gray-600 rounded-lg text-sm hover:bg-gray-100"
+                >
+                    Clear
+                </button>
+
+                <button
+                    type="button"
+                    onClick={confirmEntry}
+                    disabled={!transcript.trim() || listening}
+                    className="px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                    Confirm and Populate Fields
+                </button>
+
+            </div>
+        </div>
+    );
+};
+
+// ============================================================
+// VOICE DATA EXTRACTION
+// Uses explicit labels and JavaScript regular expressions.
+// ============================================================
+
+const escapeRegex = (value) =>
+    String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+
+const extractNumber = (text, patterns) => {
+    for (const pattern of patterns) {
+        const match = text.match(pattern);
+
+        if (match && match[1] !== undefined) {
+            return match[1].replace(',', '.');
+        }
+    }
+
+    return undefined;
+};
+
+
+const extractYesNo = (text, keywords) => {
+    for (const keyword of keywords) {
+        const escaped = escapeRegex(keyword);
+
+        const match = text.match(
+            new RegExp(
+                `\\b${escaped}\\s+(yes|no|positive|negative|present|absent)\\b`,
+                'i'
+            )
+        );
+
+        if (match) {
+            return [
+                'yes',
+                'positive',
+                'present'
+            ].includes(match[1].toLowerCase());
+        }
+    }
+
+    return undefined;
+};
+
+
+const extractVoiceData = (section, transcript, labTests = []) => {
+    const text = transcript.toLowerCase().trim();
+
+    const extracted = {};
+
+    // --------------------------------------------------------
+    // DEMOGRAPHY
+    // Example: Age 45 years, gender female.
+    // --------------------------------------------------------
+
+    if (section === 'demography') {
+
+        const age = extractNumber(text, [
+            /\bage\s*(?:is|of)?\s*(\d+(?:\.\d+)?)/i,
+            /\b(\d+(?:\.\d+)?)\s*years?\s*old\b/i
+        ]);
+
+        if (age !== undefined) {
+            extracted.age = age;
+        }
+
+        const genderMatch = text.match(
+            /\b(?:gender|sex)\s*(?:is)?\s*(male|female)\b/i
+        );
+
+        if (genderMatch) {
+            extracted.gender = genderMatch[1].toLowerCase();
+        } else if (/\bmale\b/i.test(text)) {
+            extracted.gender = 'male';
+        } else if (/\bfemale\b/i.test(text)) {
+            extracted.gender = 'female';
+        }
+    }
+
+
+    // --------------------------------------------------------
+    // ANTHROPOMETRY
+    // Example: Weight 70 kilograms, height 175 centimetres.
+    // --------------------------------------------------------
+
+    if (section === 'anthropometry') {
+
+        const weight = extractNumber(text, [
+            /\bweight\s*(?:is|of)?\s*(\d+(?:\.\d+)?)/i,
+            /\b(\d+(?:\.\d+)?)\s*(?:kg|kilograms?)\b/i
+        ]);
+
+        const height = extractNumber(text, [
+            /\bheight\s*(?:is|of)?\s*(\d+(?:\.\d+)?)/i,
+            /\b(\d+(?:\.\d+)?)\s*(?:cm|centimeters?|centimetres?)\b/i
+        ]);
+
+        if (weight !== undefined) {
+            extracted.weight = weight;
+        }
+
+        if (height !== undefined) {
+            extracted.height = height;
+        }
+    }
+
+
+    // --------------------------------------------------------
+    // VITALS
+    // Example: BP 120 over 80, heart rate 80.
+    // --------------------------------------------------------
+
+    if (section === 'vitals') {
+
+        const bp = text.match(
+            /\b(?:blood pressure|bp)\s*(?:is)?\s*(\d{2,3})\s*(?:\/|over)\s*(\d{2,3})\b/i
+        );
+
+        if (bp) {
+            extracted.blood_pressure =
+                `${bp[1]}/${bp[2]}`;
+        }
+
+        const heartRate = extractNumber(text, [
+            /\bheart rate\s*(?:is)?\s*(\d+(?:\.\d+)?)/i,
+            /\bpulse\s*(?:is)?\s*(\d+(?:\.\d+)?)/i
+        ]);
+
+        const respiratoryRate = extractNumber(text, [
+            /\brespiratory rate\s*(?:is)?\s*(\d+(?:\.\d+)?)/i,
+            /\brespiration rate\s*(?:is)?\s*(\d+(?:\.\d+)?)/i
+        ]);
+
+        const temperature = extractNumber(text, [
+            /\btemperature\s*(?:is)?\s*(\d+(?:\.\d+)?)/i
+        ]);
+
+        const oxygenSaturation = extractNumber(text, [
+            /\b(?:oxygen saturation|o2 saturation|spo2)\s*(?:is)?\s*(\d+(?:\.\d+)?)/i
+        ]);
+
+        if (heartRate !== undefined) {
+            extracted.heart_rate = heartRate;
+        }
+
+        if (respiratoryRate !== undefined) {
+            extracted.respiratory_rate = respiratoryRate;
+        }
+
+        if (temperature !== undefined) {
+            extracted.temperature = temperature;
+        }
+
+        if (oxygenSaturation !== undefined) {
+            extracted.oxygen_saturation = oxygenSaturation;
+        }
+    }
+
+
+    // --------------------------------------------------------
+    // DIAGNOSIS
+    // Example: Diagnosis is hypertension and diabetes.
+    // --------------------------------------------------------
+
+    if (section === 'diagnosis') {
+
+        const diagnosisMatch = transcript.match(
+            /\b(?:diagnosis|diagnosed with|primary diagnosis|condition)\s*(?:is|of|:)?\s*(.+)$/i
+        );
+
+        if (diagnosisMatch) {
+            extracted.diagnosis = diagnosisMatch[1]
+                .trim()
+                .replace(/[.!?]+$/, '');
+        }
+    }
+
+
+    // --------------------------------------------------------
+    // SPECIAL CONDITIONS
+    // Example: Pregnant yes, kidney failure no.
+    // --------------------------------------------------------
+
+    if (section === 'special_conditions') {
+
+        const kidneyFailure = extractYesNo(text, [
+            'kidney failure',
+            'renal impairment',
+            'renal failure'
+        ]);
+
+        const liverFailure = extractYesNo(text, [
+            'liver failure',
+            'hepatic impairment',
+            'hepatic failure'
+        ]);
+
+        const pregnancy = extractYesNo(text, [
+            'pregnant',
+            'pregnancy'
+        ]);
+
+        const lactation = extractYesNo(text, [
+            'lactating',
+            'breastfeeding',
+            'breast feeding'
+        ]);
+
+        if (kidneyFailure !== undefined) {
+            extracted.kidney_failure = kidneyFailure;
+        }
+
+        if (liverFailure !== undefined) {
+            extracted.liver_failure = liverFailure;
+        }
+
+        if (pregnancy !== undefined) {
+            extracted.is_pregnant = pregnancy;
+        }
+
+        if (lactation !== undefined) {
+            extracted.is_lactating = lactation;
+        }
+
+        if (
+            pregnancy === true ||
+            lactation === true
+        ) {
+            extracted.gender = 'female';
+        }
+    }
+
+
+    // --------------------------------------------------------
+    // DYNAMIC LABORATORY TESTS
+    // Example: Serum creatinine 1.2, potassium 4.5.
+    // --------------------------------------------------------
+
+    if (section === 'labs') {
+
+        labTests.forEach((test) => {
+
+            if (!test.name || !test.key) {
+                return;
+            }
+
+            // eGFR is calculated by the existing component.
+            if (test.key === 'egfr') {
+                return;
+            }
+
+            const testName = escapeRegex(test.name);
+
+            const testKey = escapeRegex(
+                test.key.replace(/_/g, ' ')
+            );
+
+            const pattern = new RegExp(
+                `(?:\\b${testName}\\b|\\b${testKey}\\b)\\s*(?:is|of|equals|:)?\\s*(-?\\d+(?:\\.\\d+)?)`,
+                'i'
+            );
+
+            const match = text.match(pattern);
+
+            if (match) {
+                extracted[test.key] =
+                    match[1].replace(',', '.');
+            }
+        });
+    }
+
+    return extracted;
 };
 
 const ClinicalPharmacyTool = () => {
@@ -366,6 +844,93 @@ const ClinicalPharmacyTool = () => {
                 [name]: value
             }
         });
+    };
+
+    // ============================================================
+    // APPLY VOICE DATA TO EXISTING FORM
+    // ============================================================
+    
+    const applyVoiceEntry = (section, transcript) => {
+    
+        // Get every configured laboratory test.
+        const allLabTests = labSubCategories.flatMap(
+            (category) => category.tests
+        );
+    
+        // Extract values according to the active section.
+        const extracted = extractVoiceData(
+            section,
+            transcript,
+            allLabTests
+        );
+    
+        if (Object.keys(extracted).length === 0) {
+            alert(
+                'No recognizable labelled values were found. Please check your wording and try again.'
+            );
+            return;
+        }
+    
+        // Apply the extracted values without replacing other fields.
+        setFormData((previous) => {
+    
+            const patch = section === 'labs'
+                ? {
+                    labs: {
+                        ...previous.labs,
+                        ...extracted
+                    }
+                }
+                : extracted;
+    
+            return {
+                ...previous,
+                ...patch,
+    
+                // Pregnancy and lactation imply female gender
+                // only when explicitly confirmed as present.
+                ...(
+                    extracted.is_pregnant === true ||
+                    extracted.is_lactating === true
+                        ? { gender: 'female' }
+                        : {}
+                )
+            };
+        });
+    
+        // Make sure the relevant category is selected.
+        setSelectedCategories((previous) =>
+            previous.includes(section)
+                ? previous
+                : [...previous, section]
+        );
+    
+        // Expand the section so the user can review the values.
+        setExpandedSections((previous) => ({
+            ...previous,
+            [section]: true
+        }));
+    
+        // Automatically select laboratory categories containing
+        // the tests that were recognized.
+        if (section === 'labs') {
+    
+            const matchedKeys = Object.keys(extracted);
+    
+            const matchedCategories = labSubCategories
+                .filter((category) =>
+                    category.tests.some((test) =>
+                        matchedKeys.includes(test.key)
+                    )
+                )
+                .map((category) => category.id);
+    
+            setSelectedLabSubCategories((previous) =>
+                Array.from(
+                    new Set([...previous, ...matchedCategories])
+                )
+            );
+        }
     };
 
     // Medication handlers
@@ -942,6 +1507,12 @@ const ClinicalPharmacyTool = () => {
                                     </button>
                                     {expandedSections.demography && (
                                         <div className="p-4 pt-0">
+                                            <VoiceEntry
+                                                onApply={(transcript) =>
+                                                    applyVoiceEntry('demography', transcript)
+                                                }
+                                                placeholder="Example: Age 45 years, gender female."
+                                            />
                                             <div className="grid grid-cols-1 gap-4">
                                                 <div>
                                                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -997,6 +1568,12 @@ const ClinicalPharmacyTool = () => {
                                     </button>
                                     {expandedSections.anthropometry && (
                                         <div className="p-4 pt-0">
+                                            <VoiceEntry
+                                                onApply={(transcript) =>
+                                                    applyVoiceEntry('anthropometry', transcript)
+                                                }
+                                                placeholder="Example: Weight 70 kilograms, height 175 centimetres."
+                                            />
                                             <div className="grid grid-cols-1 gap-4">
                                                 <div>
                                                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1069,6 +1646,12 @@ const ClinicalPharmacyTool = () => {
                                     </button>
                                     {expandedSections.labs && (
                                         <div className="p-4 pt-0">
+                                            <VoiceEntry
+                                                onApply={(transcript) =>
+                                                    applyVoiceEntry('labs', transcript)
+                                                }
+                                                placeholder="Example: Serum creatinine 1.2, potassium 4.5, haemoglobin 13."
+                                            />
                                             {/* Loading / Error states */}
                                             {labsLoading && (
                                                 <div className="flex items-center justify-center py-8 text-gray-500">
@@ -1254,6 +1837,12 @@ const ClinicalPharmacyTool = () => {
                                     </button>
                                     {expandedSections.vitals && (
                                         <div className="p-4 pt-0">
+                                            <VoiceEntry
+                                                onApply={(transcript) =>
+                                                    applyVoiceEntry('vitals', transcript)
+                                                }
+                                                placeholder="Example: Blood pressure 120 over 80, heart rate 80, respiratory rate 18, temperature 37, oxygen saturation 98."
+                                            />
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                                 <div>
                                                     <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -1343,6 +1932,12 @@ const ClinicalPharmacyTool = () => {
                                     </button>
                                     {expandedSections.diagnosis && (
                                         <div className="p-4 pt-0">
+                                            <VoiceEntry
+                                                onApply={(transcript) =>
+                                                    applyVoiceEntry('diagnosis', transcript)
+                                                }
+                                                placeholder="Example: Diagnosis is hypertension and type 2 diabetes."
+                                            />
                                             <div>
                                                 <label className="block text-sm font-medium text-gray-700 mb-1">
                                                     Primary/Secondary Diagnosis
@@ -1381,6 +1976,12 @@ const ClinicalPharmacyTool = () => {
                                     </button>
                                     {expandedSections.special_conditions && (
                                         <div className="p-4 pt-0">
+                                            <VoiceEntry
+                                                onApply={(transcript) =>
+                                                    applyVoiceEntry('special_conditions', transcript)
+                                                }
+                                                placeholder="Example: Kidney failure yes, liver failure no, pregnant no, lactating no."
+                                            />
                                             <div className="grid grid-cols-1 gap-3">
                                                 <label className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50">
                                                     <input
