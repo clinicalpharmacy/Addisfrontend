@@ -788,7 +788,7 @@ const MedicationInfo = () => {
                             <div className="flex items-center gap-2">
                         
                                 {/* Medication Search Input */}
-                                <div className="relative w-1/2 flex-none">
+                                <div className="relative flex-1 min-w-0">
                         
                                     {/* Search Icon */}
                                     <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
